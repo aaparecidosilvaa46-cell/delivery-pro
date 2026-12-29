@@ -1,0 +1,35 @@
+# Dependências
+node_modules/
+.pnp
+.pnp.*
+
+# Build
+dist/
+build/
+out/
+
+# Ambiente e segredos — NUNCA commitar
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Testes e cobertura
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+
+# Logs
+*.log
+logs/
+
+# Sistema operacional / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Uploads locais (em produção vão para storage)
+uploads/

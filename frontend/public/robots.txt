@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /loja
+Disallow: /entregador
+
+Sitemap: https://deliverypro.app/sitemap.xml

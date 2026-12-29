@@ -1,0 +1,71 @@
+# Delivery Pro — Docker Compose (desenvolvimento local)
+# Uso:
+#   docker compose up --build        # banco + backend + frontend
+#   docker compose up db             # só o banco (backend/frontend na máquina)
+#   docker compose down              # para tudo (o volume do banco permanece)
+#   docker compose down -v           # para tudo e APAGA os dados do banco
+#
+# O backend e o frontend assumem que os Dockerfiles existem em
+# backend/Dockerfile e frontend/Dockerfile (criados pelos agentes de cada parte).
+# Se ainda não existirem, suba só o banco com `docker compose up db`.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: deliverypro-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: deliverypro
+      POSTGRES_PASSWORD: deliverypro_dev
+      POSTGRES_DB: deliverypro
+    ports:
+      - "5432:5432"
+    volumes:
+      - deliverypro_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deliverypro -d deliverypro"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: deliverypro-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      # O host do banco dentro da rede do Compose é o nome do serviço.
+      DATABASE_URL: postgresql://deliverypro:deliverypro_dev@db:5432/deliverypro
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-access-secret-troque-em-producao}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-troque-em-producao}
+      CORS_ORIGIN: http://localhost:5173
+      MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
+      MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@deliverypro.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "3000:3000"
+    # Aplica migrations e seed na subida (só desenvolvimento).
+    command: sh -c "npm run db:migrate && npm run db:seed && npm run dev"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3000/api
+    container_name: deliverypro-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  deliverypro_pgdata:
